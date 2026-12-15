@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReadDirectoryChanges", "ReadDirectoryChanges.vcxproj", "{72A7916C-36BC-49D6-A9A9-B9FF8347BCE6}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReadDirectoryChangesTests", "Tests\ReadDirectoryChangesTests.vcxproj", "{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Win32 = Debug|Win32
@@ -21,6 +23,14 @@ Global
 		{72A7916C-36BC-49D6-A9A9-B9FF8347BCE6}.Release|Win32.Build.0 = Release|Win32
 		{72A7916C-36BC-49D6-A9A9-B9FF8347BCE6}.Release|x64.ActiveCfg = Release|x64
 		{72A7916C-36BC-49D6-A9A9-B9FF8347BCE6}.Release|x64.Build.0 = Release|x64
+		{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}.Debug|Win32.ActiveCfg = Debug|Win32
+		{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}.Debug|Win32.Build.0 = Debug|Win32
+		{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}.Debug|x64.ActiveCfg = Debug|x64
+		{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}.Debug|x64.Build.0 = Debug|x64
+		{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}.Release|Win32.ActiveCfg = Release|Win32
+		{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}.Release|Win32.Build.0 = Release|Win32
+		{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}.Release|x64.ActiveCfg = Release|x64
+		{8E4F71CE-8735-4BA7-BB2B-FECE5F85BF25}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
