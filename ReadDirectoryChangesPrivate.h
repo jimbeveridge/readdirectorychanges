@@ -124,16 +124,6 @@ namespace ReadDirectoryChangesPrivate
         CReadChangesServer(CReadDirectoryChanges* pParent) : m_pBase(pParent)
         {}
 
-        // This helper function is not needed if you are using std::thread.
-        // For example:
-        // std::thread thread = std::thread([pServer]() {pServer->Run();});
-        static unsigned int WINAPI ThreadStartProc(LPVOID arg)
-        {
-            CReadChangesServer* pServer = (CReadChangesServer*)arg;
-            pServer->Run();
-            return 0;
-        }
-
         // Called by QueueUserAPC to start orderly shutdown.
         static void CALLBACK TerminateProc(__in  ULONG_PTR arg)
         {
@@ -166,7 +156,8 @@ namespace ReadDirectoryChangesPrivate
 
         CReadDirectoryChanges* const m_pBase;
 
-        volatile DWORD m_nOutstandingRequests{};
+        // Only the worker thread touches this, so it needs no atomics.
+        DWORD m_nOutstandingRequests{};
 
         // Called when a request's read could not be issued, or completed with
         // an error. No completion is pending for it, so nothing else will
@@ -178,7 +169,7 @@ namespace ReadDirectoryChangesPrivate
             if (it != m_pBlocks.end())
                 m_pBlocks.erase(it);
 
-            ::InterlockedDecrement(&m_nOutstandingRequests);
+            --m_nOutstandingRequests;
             pBlock->RequestTermination();
             delete pBlock;
         }
@@ -189,7 +180,7 @@ namespace ReadDirectoryChangesPrivate
         {
             if (pBlock->OpenDirectory())
             {
-                ::InterlockedIncrement(&pBlock->m_pServer->m_nOutstandingRequests);
+                ++m_nOutstandingRequests;
                 m_pBlocks.push_back(pBlock);
                 if (!pBlock->BeginRead())
                     RemoveFailedRequest(pBlock);

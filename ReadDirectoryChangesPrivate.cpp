@@ -119,7 +119,7 @@ namespace ReadDirectoryChangesPrivate
 
         if (dwErrorCode == ERROR_OPERATION_ABORTED)
         {
-            ::InterlockedDecrement(&pBlock->m_pServer->m_nOutstandingRequests);
+            --pBlock->m_pServer->m_nOutstandingRequests;
             delete pBlock;
             return;
         }

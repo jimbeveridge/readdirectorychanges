@@ -146,8 +146,6 @@ protected:
 
     std::thread m_Thread;
 
-    unsigned int m_dwThreadId{};
-
     CThreadSafeQueue<TDirectoryChangeNotification> m_Notifications;
 
     HANDLE GetThreadHandle();

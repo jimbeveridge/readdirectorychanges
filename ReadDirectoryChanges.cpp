@@ -38,7 +38,7 @@ using namespace ReadDirectoryChangesPrivate;
 CReadDirectoryChanges::CReadDirectoryChanges(int nMaxCount)
     : m_Notifications(nMaxCount)
 {
-    m_pServer = std::make_unique<ReadDirectoryChangesPrivate::CReadChangesServer>(CReadChangesServer(this));
+    m_pServer = std::make_unique<ReadDirectoryChangesPrivate::CReadChangesServer>(this);
 }
 
 CReadDirectoryChanges::~CReadDirectoryChanges()
