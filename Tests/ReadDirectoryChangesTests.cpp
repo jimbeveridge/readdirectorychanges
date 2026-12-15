@@ -118,7 +118,10 @@ TEST_WITH_TIMEOUT(DestructorReturnsAfterWatchedDirectoryIsDeleted, 5000)
         {
         }
     }
-    // Reaching here (within the timeout) is the test.
+    // Reaching here (within the timeout) is the test. The directory is only
+    // marked for deletion until the watch handle closes, so once the object is
+    // gone this also proves the deletion, and so the error path, happened.
+    CHECK(::GetFileAttributesW(dir.Path().c_str()) == INVALID_FILE_ATTRIBUTES);
 }
 
 TEST_WITH_TIMEOUT(AddingAMissingDirectoryDoesNotAssert, 5000)
@@ -143,6 +146,15 @@ TEST_WITH_TIMEOUT(AddDirectoryAfterTerminateStillWatches, 10000)
     REQUIRE(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
 
     changes.Terminate();
+
+    // Discard what arrived before Terminate(), so that only notifications from
+    // the restarted worker can satisfy the check below.
+    DWORD action = 0;
+    std::wstring name;
+    while (changes.Pop(action, name))
+    {
+    }
+    changes.CheckOverflow();
 
     // Adding a directory restarts the worker thread.
     changes.AddDirectory(dir.Path().c_str(), false, kFilter);

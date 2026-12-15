@@ -123,7 +123,10 @@ TEST(GetWaitHandlesReturnsChangesHandleFirst)
     HANDLE hConsole = ::CreateFileW(L"CONIN$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
         nullptr, OPEN_EXISTING, 0, nullptr);
     if (hConsole == INVALID_HANDLE_VALUE)
+    {
+        printf("    skipped: no console\n");
         return;
+    }
     HANDLE hChanges = reinterpret_cast<HANDLE>(2);
 
     std::vector<HANDLE> handles = GetWaitHandles(hConsole, hChanges);
