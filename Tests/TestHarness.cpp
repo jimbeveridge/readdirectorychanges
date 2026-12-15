@@ -71,7 +71,14 @@ namespace TestHarness
             std::string text = message ? message : "";
             while (!text.empty() && (text.back() == '\n' || text.back() == '\r'))
                 text.pop_back();
-            Record(CurrentContext(), (reportType == _CRT_ASSERT ? "CRT assertion: " : "CRT error: ") + text);
+            text = (reportType == _CRT_ASSERT ? "CRT assertion: " : "CRT error: ") + text;
+            // Failed STL checks (_STL_VERIFY) fast-fail the process right
+            // after this report, so the recorded failure is never printed.
+            // Print it now too, so the run shows why it died.
+            const char* name = g_pCurrentName.load();
+            fprintf(stderr, "  %s (while running %s)\n", text.c_str(), name ? name : "(no test)");
+            fflush(stderr);
+            Record(CurrentContext(), text);
             *returnValue = 0; // Don't break into the debugger.
             return TRUE;      // Handled; no dialog.
         }
