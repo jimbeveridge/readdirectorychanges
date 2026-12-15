@@ -48,10 +48,15 @@ CReadDirectoryChanges::~CReadDirectoryChanges()
 
 void CReadDirectoryChanges::Init()
 {
+    // Already running: assigning to a joinable std::thread would terminate.
+    if (m_Thread.joinable())
+        return;
+
     //
     // Kick off the worker thread, which will be
     // managed by CReadChangesServer.
     //
+    m_pServer->PrepareToRun();
     m_Thread = std::thread([this]() { m_pServer->Run(); });
 }
 

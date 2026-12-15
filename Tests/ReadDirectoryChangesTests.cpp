@@ -134,3 +134,27 @@ TEST_WITH_TIMEOUT(AddingAMissingDirectoryDoesNotAssert, 5000)
     }
     // Reaching here without a CRT assertion is the test.
 }
+
+TEST_WITH_TIMEOUT(AddDirectoryAfterTerminateStillWatches, 10000)
+{
+    TempDir dir;
+    CReadDirectoryChanges changes;
+    changes.AddDirectory(dir.Path().c_str(), false, kFilter);
+    REQUIRE(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
+
+    changes.Terminate();
+
+    // Adding a directory restarts the worker thread.
+    changes.AddDirectory(dir.Path().c_str(), false, kFilter);
+    CHECK(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
+}
+
+TEST_WITH_TIMEOUT(CallingInitTwiceIsHarmless, 10000)
+{
+    TempDir dir;
+    CReadDirectoryChanges changes;
+    changes.Init();
+    changes.Init();
+    changes.AddDirectory(dir.Path().c_str(), false, kFilter);
+    CHECK(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
+}

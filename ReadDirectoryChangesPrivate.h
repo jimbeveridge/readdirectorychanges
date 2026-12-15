@@ -146,6 +146,14 @@ namespace ReadDirectoryChangesPrivate
             pRequest->m_pServer->AddDirectory(pRequest);
         }
 
+        // Prepares for another Run() after Terminate(). Call it before the
+        // thread starts: APCs can run during thread startup, before Run(), so
+        // resetting inside Run() could discard a TerminateProc that already ran.
+        void PrepareToRun()
+        {
+            m_bTerminate = false;
+        }
+
         void Run()
         {
             while (m_nOutstandingRequests || !m_bTerminate)
