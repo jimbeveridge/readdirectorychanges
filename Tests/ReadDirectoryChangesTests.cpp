@@ -120,3 +120,17 @@ TEST_WITH_TIMEOUT(DestructorReturnsAfterWatchedDirectoryIsDeleted, 5000)
     }
     // Reaching here (within the timeout) is the test.
 }
+
+TEST_WITH_TIMEOUT(AddingAMissingDirectoryDoesNotAssert, 5000)
+{
+    // Destroying the object runs Terminate's APC after AddDirectory's, so the
+    // worker has processed the failed open by then. The request's destructor
+    // asserts that its handle is null, which is a CRT assertion (and so a test
+    // failure) in Debug builds only. In Release this passes trivially.
+    TempDir dir;
+    {
+        CReadDirectoryChanges changes;
+        changes.AddDirectory(dir.Child(L"does-not-exist").c_str(), false, kFilter);
+    }
+    // Reaching here without a CRT assertion is the test.
+}

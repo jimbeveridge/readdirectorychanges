@@ -82,6 +82,9 @@ namespace ReadDirectoryChangesPrivate
 
         if (m_hDirectory == INVALID_HANDLE_VALUE)
         {
+            // Don't keep the invalid handle: the destructor asserts that
+            // m_hDirectory is null, and there is nothing to close.
+            m_hDirectory = nullptr;
             return false;
         }
 
