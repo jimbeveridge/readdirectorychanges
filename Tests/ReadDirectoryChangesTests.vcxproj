@@ -98,6 +98,7 @@
     <ClCompile Include="ExpandShortFileNameTests.cpp" />
     <ClCompile Include="DemoHelpersTests.cpp" />
     <ClCompile Include="HeaderGuardTests.cpp" />
+    <ClCompile Include="HeaderSelfContainedTests.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

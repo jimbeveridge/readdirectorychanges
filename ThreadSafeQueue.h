@@ -28,6 +28,8 @@
 
 #pragma once
 
+#include <windows.h>
+
 #include <atomic>
 #include <list>
 #include <mutex>

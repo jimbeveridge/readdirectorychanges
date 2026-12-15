@@ -29,9 +29,12 @@
 
 #pragma once
 
+#include <windows.h>
+
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include "ThreadSafeQueue.h"
 
 using TDirectoryChangeNotification = std::pair<DWORD, std::wstring>;
