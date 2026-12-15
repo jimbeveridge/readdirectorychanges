@@ -73,7 +73,7 @@ void CReadDirectoryChanges::AddDirectory(LPCTSTR szDirectory, bool bWatchSubtree
     QueueUserAPC(CReadChangesServer::AddDirectoryProc, GetThreadHandle(), (ULONG_PTR)pRequest);
 }
 
-void CReadDirectoryChanges::Push(DWORD dwAction, std::wstring& wstrFilename)
+void CReadDirectoryChanges::Push(DWORD dwAction, const std::wstring& wstrFilename)
 {
     m_Notifications.push(TDirectoryChangeNotification(dwAction, wstrFilename));
 }

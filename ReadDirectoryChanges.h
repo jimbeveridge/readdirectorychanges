@@ -132,7 +132,7 @@ public:
     bool Pop(DWORD& dwAction, std::wstring& wstrFilename);
 
     // "Push" is for usage by ReadChangesRequest.  Not intended for external usage.
-    void Push(DWORD dwAction, std::wstring& wstrFilename);
+    void Push(DWORD dwAction, const std::wstring& wstrFilename);
 
     // Check if the queue overflowed. If so, clear it and return true.
     bool CheckOverflow();

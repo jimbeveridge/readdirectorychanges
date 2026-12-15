@@ -50,7 +50,7 @@ public:
         m_hSemaphore = nullptr;
     }
 
-    void push(C& c)
+    void push(const C& c)
     {
         ATL::CComCritSecLock<ATL::CComAutoCriticalSection> lock(m_Crit, true);
         push_back(c);
