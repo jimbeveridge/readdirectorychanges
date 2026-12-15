@@ -27,6 +27,7 @@
 //	See ReadMe.txt for overview information.
 
 #include <algorithm>
+#include <string>
 #include <vector>
 
 class CReadDirectoryChanges;
@@ -35,6 +36,10 @@ namespace ReadDirectoryChangesPrivate
 {
 
     class CReadChangesServer;
+
+    // Expands an 8.3 short file name in the last component of path to its
+    // long form. Returns path unchanged if it doesn't need or can't get that.
+    std::wstring ExpandShortFileName(const std::wstring& path);
 
     ///////////////////////////////////////////////////////////////////////////
 

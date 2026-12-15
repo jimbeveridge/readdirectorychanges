@@ -159,6 +159,23 @@ namespace ReadDirectoryChangesPrivate
             pBlock->m_pServer->RemoveFailedRequest(pBlock);
     }
 
+    std::wstring ExpandShortFileName(const std::wstring& path)
+    {
+        // If it could be a short filename, expand it.
+        LPCWSTR wszFilename = PathFindFileNameW(path.c_str());
+        const int len = lstrlenW(wszFilename);
+        // The maximum length of an 8.3 filename is twelve, including the dot.
+        if (len <= 12 && wcschr(wszFilename, L'~'))
+        {
+            // Convert to the long filename form. Unfortunately, this
+            // does not work for deletions, so it's an imperfect fix.
+            wchar_t wbuf[MAX_PATH];
+            if (::GetLongPathNameW(path.c_str(), wbuf, _countof(wbuf)) > 0)
+                return wbuf;
+        }
+        return path;
+    }
+
     void CReadChangesRequest::ProcessNotification()
     {
         BYTE* pBase = m_BackupBuffer.data();
@@ -174,18 +191,7 @@ namespace ReadDirectoryChangesPrivate
             else
                 wstrFilename = m_wstrDirectory + wstrFilename;
 
-            // If it could be a short filename, expand it.
-            LPCWSTR wszFilename = PathFindFileNameW(wstrFilename.c_str());
-            const int len = lstrlenW(wszFilename);
-            // The maximum length of an 8.3 filename is twelve, including the dot.
-            if (len <= 12 && wcschr(wszFilename, L'~'))
-            {
-                // Convert to the long filename form. Unfortunately, this
-                // does not work for deletions, so it's an imperfect fix.
-                wchar_t wbuf[MAX_PATH];
-                if (::GetLongPathNameW(wstrFilename.c_str(), wbuf, _countof(wbuf)) > 0)
-                    wstrFilename = wbuf;
-            }
+            wstrFilename = ExpandShortFileName(wstrFilename);
 
             m_pServer->m_pBase->Push(fni.Action, wstrFilename);
 
