@@ -124,6 +124,10 @@ public:
     /// <para>
     /// This function will make an APC call to the worker thread to issue a new
     /// ReadDirectoryChangesW call for the given directory with the given flags.
+    /// </para><para>
+    /// Failures are not reported. If the directory can't be opened, or later
+    /// can't be watched (for example, because it was deleted), it is silently
+    /// dropped and no more notifications arrive for it.
     /// </para>
     /// </remarks>
     void AddDirectory(LPCTSTR wszDirectory, bool bWatchSubtree, DWORD dwNotifyFilter, DWORD dwBufferSize = 16384);
