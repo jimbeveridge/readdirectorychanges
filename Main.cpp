@@ -42,7 +42,7 @@
 // the application exits only when you hit Ctrl+C.
 //
 
-int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
+int _tmain()
 {
     constexpr DWORD dwNotificationFlags =
         FILE_NOTIFY_CHANGE_LAST_WRITE

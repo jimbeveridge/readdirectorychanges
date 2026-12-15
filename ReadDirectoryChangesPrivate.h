@@ -160,7 +160,7 @@ namespace ReadDirectoryChangesPrivate
         {
             while (m_nOutstandingRequests || !m_bTerminate)
             {
-                DWORD rc = ::SleepEx(INFINITE, true);
+                ::SleepEx(INFINITE, true);
             }
         }
 

@@ -17,3 +17,4 @@ Checks: >
   readability-misleading-indentation
 WarningsAsErrors: ''
 HeaderFilterRegex: '.*'
+ExtraArgs: ['-Wno-error=unused-command-line-argument']
