@@ -26,6 +26,8 @@
 //	http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html
 //	See ReadMe.txt for overview information.
 
+#pragma once
+
 #include <algorithm>
 #include <string>
 #include <vector>
