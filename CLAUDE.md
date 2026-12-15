@@ -1,0 +1,35 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Sample code for the blog post "Understanding ReadDirectoryChangesW". Windows-only C++ (Win32 + ATL), Visual Studio project.
+
+## Build
+
+Toolset v143. Platforms: Win32 and x64, and both must build and pass tests. On this machine only VS 18 Community is installed; it includes v143. From Git Bash:
+
+```
+"/c/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe" ReadDirectoryChanges.sln -p:Configuration=Debug -p:Platform=Win32 -v:minimal -nologo
+```
+
+Repeat with `-p:Platform=x64`. Output goes to `Debug/` and `Release/` for Win32, and `x64/Debug/` and `x64/Release/` for x64. The demo is interactive: it waits on console input and exits on Esc, so don't run it unattended.
+
+- Warnings are `/W4`. Debug builds also run MSVC Code Analysis (`/analyze`) and clang-tidy (`.clang-tidy`). Don't add new warnings. clang-tidy compiles with clang, which is stricter than MSVC: code that relies on MSVC extensions, such as binding a temporary to a non-const reference, fails the Debug build only.
+- `PreferredToolArchitecture=x64` is required: without it, the v143 clang-tidy targets look for `VC\Tools\Llvm\bin`, which doesn't exist in VS 18.
+- Watch 64-bit truncation: `size_t` → `DWORD` and pointer ↔ `ULONG_PTR` casts (the APC args) only warn in x64 builds.
+
+- Every `.cpp` must `#include "stdafx.h"` first (precompiled header, `/Yu`). `stdafx.cpp` is the `/Yc` file.
+- New source files must be added to both `ReadDirectoryChanges.vcxproj` and `.vcxproj.filters`.
+- `_ATL_NO_AUTOMATIC_NAMESPACE` is defined, so qualify ATL types with `ATL::`.
+
+## Architecture constraints
+
+- Threading model: `CReadDirectoryChanges` methods run on the caller's thread. Everything in `CReadChangesServer` / `CReadChangesRequest` (namespace `ReadDirectoryChangesPrivate`) runs on the single worker thread and is reached only through `QueueUserAPC` and I/O completion routines. The worker sleeps alertably in `Run()`. Don't call worker-side code directly from the caller's thread.
+- Shutdown depends on every outstanding `ReadDirectoryChangesW` producing a completion (normally `ERROR_OPERATION_ABORTED` after `CancelIo`). `m_nOutstandingRequests` must stay in sync with pending reads, or `Terminate()` hangs in `join()`.
+- `CThreadSafeQueue` is a list paired with a semaphore. The semaphore count must stay in sync with the list size.
+
+## Conventions
+
+- Keep the public API of `CReadDirectoryChanges` (`ReadDirectoryChanges.h`) stable. Don't change public signatures unless asked.
+- Formatting: match the existing style (Visual Studio's default clang-format, 4-space indent, Allman braces). There's no `.clang-format` file; don't reformat lines you aren't changing.
+- Keep the MIT license header at the top of each source file.
