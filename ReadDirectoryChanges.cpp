@@ -78,6 +78,11 @@ void CReadDirectoryChanges::Push(DWORD dwAction, const std::wstring& wstrFilenam
     m_Notifications.push(TDirectoryChangeNotification(dwAction, wstrFilename));
 }
 
+void CReadDirectoryChanges::SignalOverflow()
+{
+    m_Notifications.signal_overflow();
+}
+
 bool  CReadDirectoryChanges::Pop(DWORD& dwAction, std::wstring& wstrFilename)
 {
     TDirectoryChangeNotification pair;

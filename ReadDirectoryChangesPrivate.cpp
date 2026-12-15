@@ -119,13 +119,24 @@ namespace ReadDirectoryChangesPrivate
             return;
         }
 
-        // Can't use sizeof(FILE_NOTIFY_INFORMATION) because
-        // the structure is padded to 16 bytes.
-        _ASSERTE(dwNumberOfBytesTransfered >= offsetof(FILE_NOTIFY_INFORMATION, FileName) + sizeof(WCHAR));
-
-        // This might mean overflow? Not sure.
-        if (!dwNumberOfBytesTransfered)
+        // The buffer was too small for the changes, so they were discarded.
+        // The documentation signals that with a successful completion and no
+        // data; ERROR_NOTIFY_ENUM_DIR means the same. Tell the caller, and
+        // keep watching.
+        if (dwErrorCode == ERROR_NOTIFY_ENUM_DIR
+            || (dwErrorCode == ERROR_SUCCESS && dwNumberOfBytesTransfered == 0))
+        {
+            pBlock->m_pServer->m_pBase->SignalOverflow();
+            pBlock->BeginRead();
             return;
+        }
+
+        if (dwErrorCode != ERROR_SUCCESS)
+        {
+            // Other errors are not handled yet: monitoring of this directory
+            // stops.
+            return;
+        }
 
         pBlock->BackupBuffer(dwNumberOfBytesTransfered);
 

@@ -134,6 +134,10 @@ public:
     // "Push" is for usage by ReadChangesRequest.  Not intended for external usage.
     void Push(DWORD dwAction, const std::wstring& wstrFilename);
 
+    // "SignalOverflow" is for usage by ReadChangesRequest.  Not intended for external usage.
+    // Reports that changes were lost because the notification buffer overflowed.
+    void SignalOverflow();
+
     // Check if the queue overflowed. If so, clear it and return true.
     bool CheckOverflow();
 

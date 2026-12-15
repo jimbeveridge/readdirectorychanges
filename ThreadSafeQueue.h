@@ -69,6 +69,18 @@ public:
         }
     }
 
+    // Report an overflow that happened outside the queue, such as a full
+    // notification buffer. Signals the wait handle once so that a waiting
+    // caller wakes up and checks overflow(); clear() resets the count.
+    void signal_overflow()
+    {
+        std::lock_guard<std::mutex> lock(m_Crit);
+        m_bOverflow = true;
+        // If the semaphore is already at its maximum, the handle is signaled
+        // anyway, so a failure here can be ignored.
+        ::ReleaseSemaphore(m_hSemaphore, 1, nullptr);
+    }
+
     bool pop(C& c)
     {
         std::lock_guard<std::mutex> lock(m_Crit);
@@ -95,8 +107,11 @@ public:
     {
         std::lock_guard<std::mutex> lock(m_Crit);
 
-        for (DWORD i = 0; i < this->size(); i++)
-            WaitForSingleObject(m_hSemaphore, 0);
+        // Drain the semaphore rather than taking one count per item:
+        // signal_overflow() adds a count without an item.
+        while (::WaitForSingleObject(m_hSemaphore, 0) == WAIT_OBJECT_0)
+        {
+        }
 
         std::list<C>::clear();
 
