@@ -1,0 +1,19 @@
+# Used by Visual Studio's clang-tidy Code Analysis (Debug builds) when the
+# "C++ Clang tools for Windows" component is installed.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-casting-through-void,
+  -bugprone-reserved-identifier,
+  clang-analyzer-*,
+  concurrency-*,
+  cppcoreguidelines-pro-type-member-init,
+  misc-redundant-expression,
+  modernize-use-nullptr,
+  modernize-use-override,
+  performance-*,
+  -performance-no-int-to-ptr,
+  readability-misleading-indentation
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*'
