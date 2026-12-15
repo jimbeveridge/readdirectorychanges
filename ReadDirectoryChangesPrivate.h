@@ -26,6 +26,7 @@
 //	http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html
 //	See ReadMe.txt for overview information.
 
+#include <algorithm>
 #include <vector>
 
 class CReadDirectoryChanges;
@@ -48,7 +49,9 @@ namespace ReadDirectoryChangesPrivate
 
         bool OpenDirectory();
 
-        void BeginRead();
+        // Returns false if the read could not be issued; then no completion
+        // will arrive for it.
+        bool BeginRead();
 
         // The dwSize is the actual number of bytes sent to the APC.
         void BackupBuffer(DWORD dwSize)
@@ -62,6 +65,10 @@ namespace ReadDirectoryChangesPrivate
 
         void RequestTermination()
         {
+            // Already closed if the server's termination ran before a read
+            // of this request failed.
+            if (!m_hDirectory)
+                return;
             ::CancelIo(m_hDirectory);
             ::CloseHandle(m_hDirectory);
             m_hDirectory = nullptr;
@@ -146,6 +153,21 @@ namespace ReadDirectoryChangesPrivate
 
         volatile DWORD m_nOutstandingRequests{};
 
+        // Called when a request's read could not be issued, or completed with
+        // an error. No completion is pending for it, so nothing else will
+        // delete it: stop tracking it, close its handle and delete it.
+        void RemoveFailedRequest(CReadChangesRequest* pBlock)
+        {
+            // After RequestTermination(), m_pBlocks no longer holds it.
+            const auto it = std::find(m_pBlocks.begin(), m_pBlocks.end(), pBlock);
+            if (it != m_pBlocks.end())
+                m_pBlocks.erase(it);
+
+            ::InterlockedDecrement(&m_nOutstandingRequests);
+            pBlock->RequestTermination();
+            delete pBlock;
+        }
+
     protected:
 
         void AddDirectory(CReadChangesRequest* pBlock)
@@ -154,7 +176,8 @@ namespace ReadDirectoryChangesPrivate
             {
                 ::InterlockedIncrement(&pBlock->m_pServer->m_nOutstandingRequests);
                 m_pBlocks.push_back(pBlock);
-                pBlock->BeginRead();
+                if (!pBlock->BeginRead())
+                    RemoveFailedRequest(pBlock);
             }
             else
                 delete pBlock;

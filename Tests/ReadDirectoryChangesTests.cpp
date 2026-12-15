@@ -3,6 +3,9 @@
 #include "TestHarness.h"
 #include "TestUtil.h"
 
+#include <filesystem>
+#include <system_error>
+
 using namespace TestUtil;
 
 namespace
@@ -74,6 +77,46 @@ TEST_WITH_TIMEOUT(DestructorReturnsAfterBufferOverflow, 5000)
         // CHECK, not REQUIRE: without an overflow report, still destroy the
         // object, so that a hang shows as a timeout.
         CHECK(PokeUntilNotified(changes, dir, 2000).kind == Notification::Kind::Overflow);
+    }
+    // Reaching here (within the timeout) is the test.
+}
+
+TEST_WITH_TIMEOUT(DestructorReturnsWhenReadCannotStart, 5000)
+{
+    // CreateFile with FILE_FLAG_BACKUP_SEMANTICS opens a regular file too,
+    // but ReadDirectoryChangesW then fails, so no read is ever pending.
+    TempDir dir;
+    const std::wstring file = dir.Child(L"not-a-directory.txt");
+    REQUIRE(CreateFileAt(file));
+    {
+        CReadDirectoryChanges changes;
+        changes.AddDirectory(file.c_str(), false, kFilter);
+        // Give the worker time to try the read before the destructor runs.
+        CHECK(WaitForNotification(changes, 500).kind == Notification::Kind::TimedOut);
+    }
+    // Reaching here (within the timeout) is the test.
+}
+
+TEST_WITH_TIMEOUT(DestructorReturnsAfterWatchedDirectoryIsDeleted, 5000)
+{
+    TempDir dir;
+    {
+        CReadDirectoryChanges changes;
+        changes.AddDirectory(dir.Path().c_str(), false, kFilter);
+        REQUIRE(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
+
+        std::error_code ec;
+        for (const auto& entry : std::filesystem::directory_iterator(dir.Path(), ec))
+            std::filesystem::remove(entry.path(), ec);
+        CHECK(::RemoveDirectoryW(dir.Path().c_str()));
+
+        // The watch handle allows delete sharing, so the directory is only
+        // marked for deletion until the handle closes. The pending read then
+        // completes with ERROR_ACCESS_DENIED (STATUS_DELETE_PENDING). Drain
+        // the notifications until that error has had time to arrive.
+        while (WaitForNotification(changes, 500).kind != Notification::Kind::TimedOut)
+        {
+        }
     }
     // Reaching here (within the timeout) is the test.
 }

@@ -88,7 +88,7 @@ namespace ReadDirectoryChangesPrivate
         return true;
     }
 
-    void CReadChangesRequest::BeginRead()
+    bool CReadChangesRequest::BeginRead()
     {
         DWORD dwBytes = 0;
 
@@ -102,6 +102,8 @@ namespace ReadDirectoryChangesPrivate
             &dwBytes,                           // bytes returned
             &m_Overlapped,                      // overlapped buffer
             &NotificationCompletion);           // completion routine
+
+        return success;
     }
 
     //static
@@ -127,14 +129,17 @@ namespace ReadDirectoryChangesPrivate
             || (dwErrorCode == ERROR_SUCCESS && dwNumberOfBytesTransfered == 0))
         {
             pBlock->m_pServer->m_pBase->SignalOverflow();
-            pBlock->BeginRead();
+            if (!pBlock->BeginRead())
+                pBlock->m_pServer->RemoveFailedRequest(pBlock);
             return;
         }
 
+        // Any other error means the directory can't be watched any more, for
+        // example ERROR_ACCESS_DENIED once it has been deleted. Stop watching
+        // it, so that shutdown doesn't wait for a read that was never issued.
         if (dwErrorCode != ERROR_SUCCESS)
         {
-            // Other errors are not handled yet: monitoring of this directory
-            // stops.
+            pBlock->m_pServer->RemoveFailedRequest(pBlock);
             return;
         }
 
@@ -143,9 +148,12 @@ namespace ReadDirectoryChangesPrivate
         // Get the new read issued as fast as possible. The documentation
         // says that the original OVERLAPPED structure will not be used
         // again once the completion routine is called.
-        pBlock->BeginRead();
+        const bool bReading = pBlock->BeginRead();
 
         pBlock->ProcessNotification();
+
+        if (!bReading)
+            pBlock->m_pServer->RemoveFailedRequest(pBlock);
     }
 
     void CReadChangesRequest::ProcessNotification()
