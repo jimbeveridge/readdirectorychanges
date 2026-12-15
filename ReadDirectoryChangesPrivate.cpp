@@ -194,12 +194,11 @@ namespace ReadDirectoryChangesPrivate
         {
             FILE_NOTIFY_INFORMATION& fni = (FILE_NOTIFY_INFORMATION&)*pBase;
 
-            std::wstring wstrFilename(fni.FileName, fni.FileNameLength / sizeof(wchar_t));
+            std::wstring wstrFilename = m_wstrDirectory;
             // Handle a trailing backslash, such as for a root directory.
             if (!m_wstrDirectory.empty() && m_wstrDirectory.back() != L'\\')
-                wstrFilename = m_wstrDirectory + L"\\" + wstrFilename;
-            else
-                wstrFilename = m_wstrDirectory + wstrFilename;
+                wstrFilename += L'\\';
+            wstrFilename.append(fni.FileName, fni.FileNameLength / sizeof(wchar_t));
 
             wstrFilename = ExpandShortFileName(wstrFilename);
 
