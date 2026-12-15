@@ -56,7 +56,7 @@ private:
 
 LPCWSTR ExplainAction(DWORD dwAction);
 bool TryGetKeyboardInput(IConsoleInput& input, bool& bTerminate, std::wstring& buf);
-std::wstring GetEnv(wchar_t* var);
+std::wstring GetEnv(const wchar_t* var);
 
 // Returns the handles the demo waits on: the change notification handle first, then stdin.
 std::vector<HANDLE> GetWaitHandles(HANDLE hStdIn, HANDLE hChanges);

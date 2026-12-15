@@ -90,7 +90,7 @@ bool TryGetKeyboardInput(IConsoleInput& input, bool& bTerminate, std::wstring& b
     return false;
 }
 
-std::wstring GetEnv(wchar_t* var)
+std::wstring GetEnv(const wchar_t* var)
 {
     wchar_t* buffer{};
     size_t bufferSize{};

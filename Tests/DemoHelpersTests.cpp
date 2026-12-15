@@ -138,9 +138,8 @@ TEST(GetWaitHandlesReturnsChangesHandleFirst)
 TEST(GetEnvReturnsValueWithoutTrailingNul)
 {
     REQUIRE(_wputenv_s(L"RDC_TEST_GETENV", L"abc") == 0);
-    wchar_t name[] = L"RDC_TEST_GETENV";
 
-    std::wstring value = GetEnv(name);
+    std::wstring value = GetEnv(L"RDC_TEST_GETENV");
 
     CHECK_EQ(std::wstring(L"abc"), value);
 }
@@ -148,7 +147,6 @@ TEST(GetEnvReturnsValueWithoutTrailingNul)
 TEST(GetEnvReturnsEmptyForUnsetVariable)
 {
     REQUIRE(_wputenv_s(L"RDC_TEST_GETENV_UNSET", L"") == 0);
-    wchar_t name[] = L"RDC_TEST_GETENV_UNSET";
 
-    CHECK_EQ(std::wstring(), GetEnv(name));
+    CHECK_EQ(std::wstring(), GetEnv(L"RDC_TEST_GETENV_UNSET"));
 }
