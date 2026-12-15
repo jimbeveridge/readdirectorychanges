@@ -141,6 +141,29 @@ public:
     void AddDirectory(LPCTSTR wszDirectory, bool bWatchSubtree, DWORD dwNotifyFilter, DWORD dwBufferSize = 16384);
 
     /// <summary>
+    /// Stop monitoring a directory that was added with AddDirectory().
+    /// </summary>
+    /// <param name="wszDirectory">The directory, spelled as it was passed to AddDirectory().</param>
+    /// <remarks>
+    /// <para>
+    /// This function makes an APC call to the worker thread, which cancels the
+    /// watch on every directory added under that name. The name is compared
+    /// without regard to case, but isn't otherwise normalized, so "C:\Temp"
+    /// and "C:\Temp\" are different names. Removing a directory that isn't
+    /// watched does nothing.
+    /// </para><para>
+    /// The function returns before the watch has stopped, and notifications
+    /// that were already queued are kept, so a few more notifications for the
+    /// directory may still arrive.
+    /// </para><para>
+    /// RemoveDirectory is a Win32 macro, so with UNICODE defined this member
+    /// is really named RemoveDirectoryW. Calls compile either way as long as
+    /// &lt;windows.h&gt; is included first, which this header does.
+    /// </para>
+    /// </remarks>
+    void RemoveDirectory(LPCTSTR wszDirectory);
+
+    /// <summary>
     /// Return a handle for the Win32 Wait... functions that will be
     /// signaled when there is a queue entry.
     /// </summary>

@@ -29,6 +29,7 @@
 #pragma once
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -81,6 +82,8 @@ namespace ReadDirectoryChangesPrivate
             m_hDirectory = nullptr;
         }
 
+        const std::wstring& GetDirectory() const { return m_wstrDirectory; }
+
         CReadChangesServer* const m_pServer;
 
     protected:
@@ -112,6 +115,14 @@ namespace ReadDirectoryChangesPrivate
         std::vector<BYTE> m_BackupBuffer;
     };
 
+    // The argument of RemoveDirectoryProc. The caller's thread allocates it and
+    // the worker thread deletes it.
+    struct CRemoveDirectoryRequest
+    {
+        CReadChangesServer* pServer;
+        std::wstring wstrDirectory;
+    };
+
     ///////////////////////////////////////////////////////////////////////////
 
     // All functions in CReadChangesServer run in the context of the worker thread.
@@ -136,6 +147,13 @@ namespace ReadDirectoryChangesPrivate
         {
             CReadChangesRequest* pRequest = (CReadChangesRequest*)arg;
             pRequest->m_pServer->AddDirectory(pRequest);
+        }
+
+        // Called by QueueUserAPC to stop watching a directory.
+        static void CALLBACK RemoveDirectoryProc(__in  ULONG_PTR arg)
+        {
+            const std::unique_ptr<CRemoveDirectoryRequest> pRequest((CRemoveDirectoryRequest*)arg);
+            pRequest->pServer->RemoveDirectory(pRequest->wstrDirectory);
         }
 
         // Prepares for another Run() after Terminate(). Call it before the
@@ -187,6 +205,27 @@ namespace ReadDirectoryChangesPrivate
             }
             else
                 delete pBlock;
+        }
+
+        // Stops watching every request for the directory. Like
+        // RequestTermination(), it only cancels the reads: each request
+        // deletes itself when its read completes.
+        void RemoveDirectory(const std::wstring& wstrDirectory)
+        {
+            const auto matches = [&wstrDirectory](const CReadChangesRequest* pBlock)
+            {
+                const std::wstring& wstrBlock = pBlock->GetDirectory();
+                return ::CompareStringOrdinal(
+                    wstrBlock.c_str(), static_cast<int>(wstrBlock.size()),
+                    wstrDirectory.c_str(), static_cast<int>(wstrDirectory.size()),
+                    TRUE) == CSTR_EQUAL;
+            };
+
+            const auto it = std::stable_partition(m_pBlocks.begin(), m_pBlocks.end(),
+                [&matches](const CReadChangesRequest* pBlock) { return !matches(pBlock); });
+            for (auto i = it; i != m_pBlocks.end(); ++i)
+                (*i)->RequestTermination();
+            m_pBlocks.erase(it, m_pBlocks.end());
         }
 
         void RequestTermination()

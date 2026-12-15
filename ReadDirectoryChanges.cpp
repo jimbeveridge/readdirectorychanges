@@ -78,6 +78,16 @@ void CReadDirectoryChanges::AddDirectory(LPCTSTR szDirectory, bool bWatchSubtree
     QueueUserAPC(CReadChangesServer::AddDirectoryProc, GetThreadHandle(), (ULONG_PTR)pRequest);
 }
 
+void CReadDirectoryChanges::RemoveDirectory(LPCTSTR szDirectory)
+{
+    // Without a worker thread, nothing is being watched.
+    if (!m_Thread.joinable())
+        return;
+
+    CRemoveDirectoryRequest* pRequest = new CRemoveDirectoryRequest{ m_pServer.get(), szDirectory };
+    QueueUserAPC(CReadChangesServer::RemoveDirectoryProc, GetThreadHandle(), (ULONG_PTR)pRequest);
+}
+
 void CReadDirectoryChanges::Push(DWORD dwAction, const std::wstring& wstrFilename)
 {
     m_Notifications.push(TDirectoryChangeNotification(dwAction, wstrFilename));
