@@ -34,13 +34,54 @@
 #include <deque>
 #include <mutex>
 
-// A queue whose wait handle is a manual-reset event. The event is signaled
-// exactly while the queue holds an item or an overflow is pending, so a
-// consumer can wait on it alongside other handles (WaitForMultipleObjects,
-// MsgWaitForMultipleObjects) and then pop until pop() returns false.
+// CThreadSafeQueue: a lock-protected queue with a waitable handle.
 //
-// Waiting doesn't consume anything. If several threads wait on the handle,
-// they all wake, and the ones that find the queue empty get false from pop().
+// Why a custom queue
+// ------------------
+// What this class provides is GetWaitHandle(). Callers wait on it together
+// with their own handles: the demo waits on it with stdin, and the example in
+// ReadDirectoryChanges.h waits on it with a stop event and the message queue,
+// using WaitForMultipleObjectsEx or MsgWaitForMultipleObjectsEx. That rules
+// out the usual alternatives:
+//  - std::condition_variable can't be waited on together with other handles
+//    or window messages.
+//  - An I/O completion port or posted window messages would force the caller
+//    into a different way of waiting.
+//  - A lock-free list (SLIST) still needs a handle to wait on, so it only
+//    adds complexity.
+// So the design is a container protected by a mutex, paired with a kernel
+// object the caller can wait on.
+//
+// Why an event and not a semaphore
+// --------------------------------
+// The queue used to be paired with a semaphore, whose count had to match the
+// number of items. Keeping the two in step needed workarounds: push() had to
+// undo push_back when the count was at its maximum, signal_overflow() added a
+// count with no item, pop() had to drain stray counts when it found the list
+// empty, and clear() had to drain the rest. A "full queue" could only be
+// detected through ERROR_TOO_MANY_POSTS.
+//
+// Now the handle is a manual-reset event, and there is one rule: the event is
+// signaled exactly while the queue holds an item or an overflow is pending.
+// Every method changes the items, the overflow flag and the event together,
+// under m_Crit:
+//  - push() adds the item, or sets the overflow flag if the queue is at its
+//    maximum size, and then sets the event.
+//  - signal_overflow() sets the flag and the event.
+//  - pop() takes an item. If that empties the queue and no overflow is
+//    pending, it resets the event. An empty pop() leaves the event alone, so
+//    an overflow signaled between a caller's overflow() check and its pop()
+//    is still reported on the next wakeup.
+//  - clear() empties the queue, clears the flag and resets the event.
+//
+// Waiting on the handle
+// ---------------------
+// Waiting doesn't consume anything, so a consumer can handle one entry per
+// wakeup, or call pop() until it returns false. If several threads wait on
+// the handle, they all wake, and the ones that find the queue empty get false
+// from pop(). (A semaphore woke one waiter per item.) A single consumer, as in
+// the demo, sees a spurious wakeup only if another thread empties the queue
+// between the wakeup and pop().
 template <typename C>
 class CThreadSafeQueue
 {
