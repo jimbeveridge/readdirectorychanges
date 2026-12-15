@@ -2,7 +2,9 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <string>
+#include <thread>
 
 #include "TestHarness.h"
 #include "ThreadSafeQueue.h"
@@ -61,4 +63,38 @@ TEST(QueueClearEmptiesTheQueueAndResetsOverflow)
     int value = 0;
     CHECK(!q.pop(value));
     CHECK_EQ(static_cast<DWORD>(WAIT_TIMEOUT), ::WaitForSingleObject(q.GetWaitHandle(), 0));
+}
+
+// A consumer may call pop() without waiting on the semaphore. push() used to
+// unlock between push_back and ReleaseSemaphore and re-lock before taking the
+// item back on overflow, so the consumer could pop the new item in that
+// window and push() then ran pop_back() on an empty list. That bug killed the
+// process: a CRT assertion and fast fail in Debug, heap corruption in Release.
+TEST_WITH_TIMEOUT(QueuePushIsAtomicWithConcurrentPop, 15000)
+{
+    CThreadSafeQueue<int> q(1);
+    std::atomic<bool> done{false};
+    std::atomic<bool> outOfOrder{false};
+
+    std::thread consumer([&] {
+        int last = -1;
+        int value = 0;
+        while (!done)
+        {
+            if (q.pop(value))
+            {
+                if (value <= last)
+                    outOfOrder = true;
+                last = value;
+            }
+        }
+    });
+
+    const ULONGLONG start = ::GetTickCount64();
+    for (int i = 0; ::GetTickCount64() - start < 2000; i++)
+        q.push(i);
+
+    done = true;
+    consumer.join();
+    CHECK(!outOfOrder);
 }

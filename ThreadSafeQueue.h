@@ -26,6 +26,7 @@
 //	http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html
 //	See ReadMe.txt for overview information.
 
+#include <atomic>
 #include <list>
 #include <mutex>
 
@@ -35,8 +36,6 @@ class CThreadSafeQueue : protected std::list<C>
 public:
     CThreadSafeQueue(int nMaxCount)
     {
-        m_bOverflow = false;
-
         m_hSemaphore = ::CreateSemaphore(
             nullptr,		// no security attributes
             0,			// initial count
@@ -52,16 +51,18 @@ public:
 
     void push(const C& c)
     {
-        std::unique_lock<std::mutex> lock(m_Crit);
+        // Hold the lock throughout: pop() may run without waiting on the
+        // semaphore, so it could otherwise take the new entry before we
+        // take it back below.
+        std::lock_guard<std::mutex> lock(m_Crit);
         this->push_back(c);
-        lock.unlock();
 
         if (!::ReleaseSemaphore(m_hSemaphore, 1, nullptr))
         {
+            const DWORD dwError = ::GetLastError();
             // If the semaphore is full, then take back the entry.
-            lock.lock();
             this->pop_back();
-            if (GetLastError() == ERROR_TOO_MANY_POSTS)
+            if (dwError == ERROR_TOO_MANY_POSTS)
             {
                 m_bOverflow = true;
             }
@@ -78,7 +79,8 @@ public:
         if (this->empty())
         {
             while (::WaitForSingleObject(m_hSemaphore, 0) != WAIT_TIMEOUT)
-                1;
+            {
+            }
             return false;
         }
 
@@ -113,5 +115,5 @@ protected:
 
     std::mutex m_Crit;
 
-    bool m_bOverflow;
+    std::atomic<bool> m_bOverflow{false};
 };
