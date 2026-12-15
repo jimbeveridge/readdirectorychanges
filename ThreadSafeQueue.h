@@ -31,78 +31,72 @@
 #include <windows.h>
 
 #include <atomic>
-#include <list>
+#include <deque>
 #include <mutex>
 
+// A queue whose wait handle is a manual-reset event. The event is signaled
+// exactly while the queue holds an item or an overflow is pending, so a
+// consumer can wait on it alongside other handles (WaitForMultipleObjects,
+// MsgWaitForMultipleObjects) and then pop until pop() returns false.
+//
+// Waiting doesn't consume anything. If several threads wait on the handle,
+// they all wake, and the ones that find the queue empty get false from pop().
 template <typename C>
-class CThreadSafeQueue : protected std::list<C>
+class CThreadSafeQueue
 {
 public:
     CThreadSafeQueue(int nMaxCount)
+        : m_nMaxCount(nMaxCount > 0 ? static_cast<size_t>(nMaxCount) : 0)
     {
-        m_hSemaphore = ::CreateSemaphore(
-            nullptr,		// no security attributes
-            0,			// initial count
-            nMaxCount,	// max count
-            nullptr);		// anonymous
+        m_hEvent = ::CreateEventW(
+            nullptr,	// no security attributes
+            TRUE,		// manual reset
+            FALSE,		// initially unsignaled
+            nullptr);	// anonymous
     }
+
+    // The queue owns its event handle, so it can't be copied.
+    CThreadSafeQueue(const CThreadSafeQueue&) = delete;
+    CThreadSafeQueue& operator=(const CThreadSafeQueue&) = delete;
 
     ~CThreadSafeQueue()
     {
-        ::CloseHandle(m_hSemaphore);
-        m_hSemaphore = nullptr;
+        ::CloseHandle(m_hEvent);
+        m_hEvent = nullptr;
     }
 
+    // If the queue is full, the item is dropped and overflow() returns true.
     void push(const C& c)
     {
-        // Hold the lock throughout: pop() may run without waiting on the
-        // semaphore, so it could otherwise take the new entry before we
-        // take it back below.
         std::lock_guard<std::mutex> lock(m_Crit);
-        this->push_back(c);
-
-        if (!::ReleaseSemaphore(m_hSemaphore, 1, nullptr))
-        {
-            const DWORD dwError = ::GetLastError();
-            // If the semaphore is full, then take back the entry.
-            this->pop_back();
-            if (dwError == ERROR_TOO_MANY_POSTS)
-            {
-                m_bOverflow = true;
-            }
-        }
+        if (m_Items.size() < m_nMaxCount)
+            m_Items.push_back(c);
+        else
+            m_bOverflow = true;
+        ::SetEvent(m_hEvent);
     }
 
     // Report an overflow that happened outside the queue, such as a full
-    // notification buffer. Signals the wait handle once so that a waiting
-    // caller wakes up and checks overflow(); clear() resets the count.
+    // notification buffer. The handle stays signaled until clear().
     void signal_overflow()
     {
         std::lock_guard<std::mutex> lock(m_Crit);
         m_bOverflow = true;
-        // If the semaphore is already at its maximum, the handle is signaled
-        // anyway, so a failure here can be ignored.
-        ::ReleaseSemaphore(m_hSemaphore, 1, nullptr);
+        ::SetEvent(m_hEvent);
     }
 
     bool pop(C& c)
     {
         std::lock_guard<std::mutex> lock(m_Crit);
-
-        // If the user calls pop() more than once after the
-        // semaphore is signaled, then the semaphore count will
-        // get out of sync.  We fix that when the queue empties.
-        if (this->empty())
-        {
-            while (::WaitForSingleObject(m_hSemaphore, 0) != WAIT_TIMEOUT)
-            {
-            }
+        if (m_Items.empty())
             return false;
-        }
 
-        c = this->front();
-        this->pop_front();
+        c = m_Items.front();
+        m_Items.pop_front();
 
+        // A pending overflow keeps the handle signaled until clear().
+        if (m_Items.empty() && !m_bOverflow)
+            ::ResetEvent(m_hEvent);
         return true;
     }
 
@@ -110,16 +104,9 @@ public:
     void clear()
     {
         std::lock_guard<std::mutex> lock(m_Crit);
-
-        // Drain the semaphore rather than taking one count per item:
-        // signal_overflow() adds a count without an item.
-        while (::WaitForSingleObject(m_hSemaphore, 0) == WAIT_OBJECT_0)
-        {
-        }
-
-        std::list<C>::clear();
-
+        m_Items.clear();
         m_bOverflow = false;
+        ::ResetEvent(m_hEvent);
     }
 
     bool overflow()
@@ -127,12 +114,12 @@ public:
         return m_bOverflow;
     }
 
-    HANDLE GetWaitHandle() { return m_hSemaphore; }
+    HANDLE GetWaitHandle() { return m_hEvent; }
 
-protected:
-    HANDLE m_hSemaphore;
-
+private:
+    const size_t m_nMaxCount;
+    HANDLE m_hEvent;
+    std::deque<C> m_Items;
     std::mutex m_Crit;
-
     std::atomic<bool> m_bOverflow{false};
 };

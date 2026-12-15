@@ -132,6 +132,11 @@ public:
     /// Return a handle for the Win32 Wait... functions that will be
     /// signaled when there is a queue entry.
     /// </summary>
+    /// <remarks>
+    /// The handle stays signaled until the queue is empty and any overflow
+    /// has been cleared by CheckOverflow(), so a waiter can handle one entry
+    /// per wakeup or call Pop() until it returns false.
+    /// </remarks>
     HANDLE GetWaitHandle() { return m_Notifications.GetWaitHandle(); }
 
     bool Pop(DWORD& dwAction, std::wstring& wstrFilename);

@@ -23,15 +23,37 @@ TEST(QueuePopsItemsInPushOrder)
     CHECK(!q.pop(value));
 }
 
-TEST(QueueWaitHandleIsSignaledOncePerItem)
+// The handle is a level, not a count: waiting on it doesn't consume anything,
+// and it stays signaled until the last item is popped.
+TEST(QueueWaitHandleStaysSignaledUntilQueueIsEmpty)
 {
     CThreadSafeQueue<int> q(10);
     CHECK_EQ(static_cast<DWORD>(WAIT_TIMEOUT), ::WaitForSingleObject(q.GetWaitHandle(), 0));
     q.push(1);
     q.push(2);
+    for (int i = 0; i < 3; i++)
+        CHECK_EQ(static_cast<DWORD>(WAIT_OBJECT_0), ::WaitForSingleObject(q.GetWaitHandle(), 0));
+
+    int value = 0;
+    REQUIRE(q.pop(value));
     CHECK_EQ(static_cast<DWORD>(WAIT_OBJECT_0), ::WaitForSingleObject(q.GetWaitHandle(), 0));
-    CHECK_EQ(static_cast<DWORD>(WAIT_OBJECT_0), ::WaitForSingleObject(q.GetWaitHandle(), 0));
+    REQUIRE(q.pop(value));
     CHECK_EQ(static_cast<DWORD>(WAIT_TIMEOUT), ::WaitForSingleObject(q.GetWaitHandle(), 0));
+}
+
+// An overflow can be signaled between a consumer's overflow() check and its
+// pop(). The empty pop() must not reset the handle, or the overflow would sit
+// unreported until something else signaled the queue.
+TEST(QueueEmptyPopKeepsPendingOverflowSignaled)
+{
+    CThreadSafeQueue<int> q(10);
+    q.signal_overflow();
+
+    int value = 0;
+    CHECK(!q.pop(value));
+
+    CHECK(q.overflow());
+    CHECK_EQ(static_cast<DWORD>(WAIT_OBJECT_0), ::WaitForSingleObject(q.GetWaitHandle(), 0));
 }
 
 TEST(QueueReportsOverflowWhenFullAndDropsTheNewItem)
@@ -65,8 +87,8 @@ TEST(QueueClearEmptiesTheQueueAndResetsOverflow)
     CHECK_EQ(static_cast<DWORD>(WAIT_TIMEOUT), ::WaitForSingleObject(q.GetWaitHandle(), 0));
 }
 
-// signal_overflow() signals the handle without adding an item, so clear()
-// must drain the semaphore itself rather than once per item.
+// signal_overflow() signals the handle without adding an item; clear() must
+// still leave it unsignaled.
 TEST(QueueClearAfterSignalOverflowLeavesHandleUnsignaled)
 {
     CThreadSafeQueue<int> q(10);
@@ -74,7 +96,6 @@ TEST(QueueClearAfterSignalOverflowLeavesHandleUnsignaled)
     q.signal_overflow();
     CHECK(q.overflow());
     CHECK_EQ(static_cast<DWORD>(WAIT_OBJECT_0), ::WaitForSingleObject(q.GetWaitHandle(), 0));
-    q.signal_overflow(); // Restore the count taken by the check above.
 
     q.clear();
 
@@ -84,11 +105,12 @@ TEST(QueueClearAfterSignalOverflowLeavesHandleUnsignaled)
     CHECK(!q.pop(value));
 }
 
-// A consumer may call pop() without waiting on the semaphore. push() used to
-// unlock between push_back and ReleaseSemaphore and re-lock before taking the
-// item back on overflow, so the consumer could pop the new item in that
-// window and push() then ran pop_back() on an empty list. That bug killed the
-// process: a CRT assertion and fast fail in Debug, heap corruption in Release.
+// A consumer may call pop() without waiting on the handle. When the queue was
+// backed by a semaphore, push() unlocked between push_back and ReleaseSemaphore
+// and re-locked before taking the item back on overflow, so the consumer could
+// pop the new item in that window and push() then ran pop_back() on an empty
+// list. That bug killed the process: a CRT assertion and fast fail in Debug,
+// heap corruption in Release. Keep this as a stress test of push and pop.
 TEST_WITH_TIMEOUT(QueuePushIsAtomicWithConcurrentPop, 15000)
 {
     CThreadSafeQueue<int> q(1);

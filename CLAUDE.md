@@ -35,7 +35,7 @@ Run all four configurations (Debug and Release, Win32 and x64): debug asserts on
 
 - Threading model: `CReadDirectoryChanges` methods run on the caller's thread. Everything in `CReadChangesServer` / `CReadChangesRequest` (namespace `ReadDirectoryChangesPrivate`) runs on the single worker thread and is reached only through `QueueUserAPC` and I/O completion routines. The worker sleeps alertably in `Run()`. Don't call worker-side code directly from the caller's thread.
 - Shutdown depends on every outstanding `ReadDirectoryChangesW` producing a completion (normally `ERROR_OPERATION_ABORTED` after `CancelIo`). `m_nOutstandingRequests` must stay in sync with pending reads, or `Terminate()` hangs in `join()`.
-- `CThreadSafeQueue` is a list paired with a semaphore. The semaphore count must stay in sync with the list size.
+- `CThreadSafeQueue` is a deque paired with a manual-reset event. The event must be signaled exactly while the queue is non-empty or an overflow is pending; change both under the queue's lock.
 
 ## Conventions
 
