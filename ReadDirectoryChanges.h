@@ -83,7 +83,9 @@ namespace ReadDirectoryChangesPrivate
 ///				{
 ///					DWORD dwAction;
 ///					std::wstring wstrFilename;
-///					if (changes.Pop(dwAction, wstrFilename))
+///					if (changes.CheckOverflow())
+///						wprintf(L"Changes were lost. Rescan the directory.\n");
+///					else if (changes.Pop(dwAction, wstrFilename))
 ///						wprintf(L"%s %s\n", ExplainAction(dwAction), wstrFilename.c_str());
 ///				}
 ///				break;
@@ -141,7 +143,10 @@ public:
     // Reports that changes were lost because the notification buffer overflowed.
     void SignalOverflow();
 
-    // Check if the queue overflowed. If so, clear it and return true.
+    // Check if notifications were lost, either because the queue was full or because
+    // the directory changed faster than the changes could be reported (a notification
+    // buffer overflow). If so, clear the queue and return true. The caller should then
+    // rescan the watched directories, since some changes were not reported.
     bool CheckOverflow();
 
 protected:

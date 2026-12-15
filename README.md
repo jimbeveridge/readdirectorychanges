@@ -26,9 +26,10 @@ ignored and the application exits only when you hit Ctrl+C.
 
 ## Code overview
 
-This sample includes four classes and a `main()` function to drive them.
-The helpers used by the demo, such as the directory prompt, are in
-DemoHelpers.cpp and DemoHelpers.h.
+The library is the four classes below. A `main()` function drives them.
+The demo's helpers, such as the keyboard handling in `TryGetKeyboardInput`,
+`ExplainAction`, `GetEnv` and `GetWaitHandles`, are in DemoHelpers.cpp and
+DemoHelpers.h.
 
 CReadDirectoryChanges
 
