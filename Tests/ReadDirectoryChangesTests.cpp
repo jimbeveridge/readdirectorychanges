@@ -173,7 +173,7 @@ TEST_WITH_TIMEOUT(CallingInitTwiceIsHarmless, 10000)
 
 namespace
 {
-    // Discards notifications until none arrives for quietMs. RemoveDirectory()
+    // Discards notifications until none arrives for quietMs. RemoveWatchedDirectory()
     // returns before the worker has stopped the watch, so this also gives the
     // worker time to do that.
     void DrainUntilQuiet(CReadDirectoryChanges& changes, DWORD quietMs = 500)
@@ -184,21 +184,21 @@ namespace
     }
 }
 
-TEST_WITH_TIMEOUT(RemoveDirectoryStopsNotifications, 10000)
+TEST_WITH_TIMEOUT(RemoveWatchedDirectoryStopsNotifications, 10000)
 {
     TempDir dir;
     CReadDirectoryChanges changes;
     changes.AddDirectory(dir.Path().c_str(), false, kFilter);
     REQUIRE(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
 
-    changes.RemoveDirectory(dir.Path().c_str());
+    changes.RemoveWatchedDirectory(dir.Path().c_str());
     DrainUntilQuiet(changes);
 
     REQUIRE(CreateFileAt(dir.Child(L"after-remove.txt")));
     CHECK(WaitForNotification(changes, 500).kind == Notification::Kind::TimedOut);
 }
 
-TEST_WITH_TIMEOUT(RemoveDirectoryKeepsOtherDirectoriesWatched, 10000)
+TEST_WITH_TIMEOUT(RemoveWatchedDirectoryKeepsOtherDirectoriesWatched, 10000)
 {
     TempDir removed;
     TempDir kept;
@@ -207,7 +207,7 @@ TEST_WITH_TIMEOUT(RemoveDirectoryKeepsOtherDirectoriesWatched, 10000)
     changes.AddDirectory(kept.Path().c_str(), false, kFilter);
     REQUIRE(PokeUntilNotified(changes, kept).kind == Notification::Kind::Change);
 
-    changes.RemoveDirectory(removed.Path().c_str());
+    changes.RemoveWatchedDirectory(removed.Path().c_str());
     DrainUntilQuiet(changes);
 
     REQUIRE(CreateFileAt(removed.Child(L"ignored.txt")));
@@ -218,7 +218,7 @@ TEST_WITH_TIMEOUT(RemoveDirectoryKeepsOtherDirectoriesWatched, 10000)
     CHECK(WaitForNotification(changes, 500).kind == Notification::Kind::TimedOut);
 }
 
-TEST_WITH_TIMEOUT(RemoveDirectoryIgnoresCase, 10000)
+TEST_WITH_TIMEOUT(RemoveWatchedDirectoryIgnoresCase, 10000)
 {
     TempDir dir;
     CReadDirectoryChanges changes;
@@ -227,28 +227,28 @@ TEST_WITH_TIMEOUT(RemoveDirectoryIgnoresCase, 10000)
 
     std::wstring upper = dir.Path();
     ::CharUpperBuffW(upper.data(), static_cast<DWORD>(upper.size()));
-    changes.RemoveDirectory(upper.c_str());
+    changes.RemoveWatchedDirectory(upper.c_str());
     DrainUntilQuiet(changes);
 
     REQUIRE(CreateFileAt(dir.Child(L"after-remove.txt")));
     CHECK(WaitForNotification(changes, 500).kind == Notification::Kind::TimedOut);
 }
 
-TEST_WITH_TIMEOUT(RemoveDirectoryThenAddAgainWatches, 10000)
+TEST_WITH_TIMEOUT(RemoveWatchedDirectoryThenAddAgainWatches, 10000)
 {
     TempDir dir;
     CReadDirectoryChanges changes;
     changes.AddDirectory(dir.Path().c_str(), false, kFilter);
     REQUIRE(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
 
-    changes.RemoveDirectory(dir.Path().c_str());
+    changes.RemoveWatchedDirectory(dir.Path().c_str());
     changes.AddDirectory(dir.Path().c_str(), false, kFilter);
     DrainUntilQuiet(changes);
 
     CHECK(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
 }
 
-TEST_WITH_TIMEOUT(RemoveDirectoryRightAfterAddDoesNotHang, 5000)
+TEST_WITH_TIMEOUT(RemoveWatchedDirectoryRightAfterAddDoesNotHang, 5000)
 {
     // The APCs run in order, so the remove finds the request that the add
     // just started. Destroying the object then must not wait for its read.
@@ -256,7 +256,7 @@ TEST_WITH_TIMEOUT(RemoveDirectoryRightAfterAddDoesNotHang, 5000)
     {
         CReadDirectoryChanges changes;
         changes.AddDirectory(dir.Path().c_str(), false, kFilter);
-        changes.RemoveDirectory(dir.Path().c_str());
+        changes.RemoveWatchedDirectory(dir.Path().c_str());
     }
     // Reaching here (within the timeout) is the test.
 }
@@ -267,10 +267,10 @@ TEST_WITH_TIMEOUT(RemovingAnUnwatchedDirectoryIsHarmless, 5000)
     TempDir other;
     CReadDirectoryChanges changes;
     // Before the worker thread has started.
-    changes.RemoveDirectory(dir.Path().c_str());
+    changes.RemoveWatchedDirectory(dir.Path().c_str());
 
     changes.AddDirectory(dir.Path().c_str(), false, kFilter);
-    changes.RemoveDirectory(other.Path().c_str());
+    changes.RemoveWatchedDirectory(other.Path().c_str());
 
     CHECK(PokeUntilNotified(changes, dir).kind == Notification::Kind::Change);
 }

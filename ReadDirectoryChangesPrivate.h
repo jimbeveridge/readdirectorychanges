@@ -115,9 +115,9 @@ namespace ReadDirectoryChangesPrivate
         std::vector<BYTE> m_BackupBuffer;
     };
 
-    // The argument of RemoveDirectoryProc. The caller's thread allocates it and
+    // The argument of RemoveWatchedDirectoryProc. The caller's thread allocates it and
     // the worker thread deletes it.
-    struct CRemoveDirectoryRequest
+    struct CRemoveWatchedDirectoryRequest
     {
         CReadChangesServer* pServer;
         std::wstring wstrDirectory;
@@ -150,10 +150,10 @@ namespace ReadDirectoryChangesPrivate
         }
 
         // Called by QueueUserAPC to stop watching a directory.
-        static void CALLBACK RemoveDirectoryProc(__in  ULONG_PTR arg)
+        static void CALLBACK RemoveWatchedDirectoryProc(__in  ULONG_PTR arg)
         {
-            const std::unique_ptr<CRemoveDirectoryRequest> pRequest((CRemoveDirectoryRequest*)arg);
-            pRequest->pServer->RemoveDirectory(pRequest->wstrDirectory);
+            const std::unique_ptr<CRemoveWatchedDirectoryRequest> pRequest((CRemoveWatchedDirectoryRequest*)arg);
+            pRequest->pServer->RemoveWatchedDirectory(pRequest->wstrDirectory);
         }
 
         // Prepares for another Run() after Terminate(). Call it before the
@@ -210,7 +210,7 @@ namespace ReadDirectoryChangesPrivate
         // Stops watching every request for the directory. Like
         // RequestTermination(), it only cancels the reads: each request
         // deletes itself when its read completes.
-        void RemoveDirectory(const std::wstring& wstrDirectory)
+        void RemoveWatchedDirectory(const std::wstring& wstrDirectory)
         {
             const auto matches = [&wstrDirectory](const CReadChangesRequest* pBlock)
             {

@@ -155,13 +155,9 @@ public:
     /// The function returns before the watch has stopped, and notifications
     /// that were already queued are kept, so a few more notifications for the
     /// directory may still arrive.
-    /// </para><para>
-    /// RemoveDirectory is a Win32 macro, so with UNICODE defined this member
-    /// is really named RemoveDirectoryW. Calls compile either way as long as
-    /// &lt;windows.h&gt; is included first, which this header does.
     /// </para>
     /// </remarks>
-    void RemoveDirectory(LPCTSTR wszDirectory);
+    void RemoveWatchedDirectory(LPCTSTR wszDirectory);
 
     /// <summary>
     /// Return a handle for the Win32 Wait... functions that will be

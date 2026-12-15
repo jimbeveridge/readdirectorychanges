@@ -90,11 +90,10 @@ also be run manually. It runs its own msbuild steps rather than all.cmd.
 This is a Unicode project. I haven't tried to build it single-byte, but
 it should work fine.
 
-RemoveDirectory stops watching a directory. Like AddDirectory, it queues an
-APC to the worker thread, which finds every request for that directory in
-`m_pBlocks`, calls `RequestTermination()` on it, and drops it from the vector.
-Each request deletes itself when its cancelled read completes, just as at
-shutdown. The directory is matched by the name passed to AddDirectory,
-ignoring case. Notifications that were already queued are kept, so a few may
-still arrive after the call returns. Since RemoveDirectory is also a Win32
-macro, the member is really named RemoveDirectoryW in a Unicode build.
+RemoveWatchedDirectory stops watching a directory. Like AddDirectory, it
+queues an APC to the worker thread, which finds every request for that
+directory in `m_pBlocks`, calls `RequestTermination()` on it, and drops it
+from the vector. Each request deletes itself when its cancelled read
+completes, just as at shutdown. The directory is matched by the name passed
+to AddDirectory, ignoring case. Notifications that were already queued are
+kept, so a few may still arrive after the call returns.
