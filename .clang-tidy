@@ -17,4 +17,6 @@ Checks: >
   readability-misleading-indentation
 WarningsAsErrors: ''
 HeaderFilterRegex: '.*'
+# /WX reaches clang-tidy as -Werror, and clang reports the unused /c driver
+# argument, so keep that one a warning.
 ExtraArgs: ['-Wno-error=unused-command-line-argument']

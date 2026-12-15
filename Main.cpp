@@ -83,13 +83,15 @@ int _tmain()
         }
         break;
         case WAIT_OBJECT_0 + 1:
-            // hStdIn was signaled (it's only in the wait list if it's a console). This can happen due to mouse input, focus change,
-            // Shift keys, and more.  Delegate to TryGetKeyboardInput().
+            // hStdIn was signaled (it's only in the wait list if it's a console).
+            // This can happen due to mouse input, focus change, Shift keys, and
+            // more.  Delegate to TryGetKeyboardInput().
             // TryGetKeyboardInput sets bTerminate to true if the user hits Esc.
             if (TryGetKeyboardInput(consoleInput, bTerminate, buf))
                 changes.AddDirectory(buf.c_str(), false, dwNotificationFlags);
             break;
         case WAIT_IO_COMPLETION:
+        default:
             // Nothing to do.
             break;
         }

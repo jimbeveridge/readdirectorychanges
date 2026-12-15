@@ -6,7 +6,6 @@
 
 #include <cwchar>
 #include <string>
-#include <string.h>
 #include <vector>
 
 #include "DemoHelpers.h"
@@ -137,10 +136,12 @@ TEST(GetWaitHandlesReturnsChangesHandleFirst)
 
 TEST(GetEnvReturnsValueWithoutTrailingNul)
 {
-    REQUIRE(_wputenv_s(L"RDC_TEST_GETENV", L"abc") == 0);
+    const int rc = _wputenv_s(L"RDC_TEST_GETENV", L"abc");
+    const std::wstring value = rc == 0 ? GetEnv(L"RDC_TEST_GETENV") : std::wstring();
+    // Clear the variable before any check can stop the test.
+    _wputenv_s(L"RDC_TEST_GETENV", L"");
 
-    std::wstring value = GetEnv(L"RDC_TEST_GETENV");
-
+    REQUIRE(rc == 0);
     CHECK_EQ(std::wstring(L"abc"), value);
 }
 
