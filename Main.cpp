@@ -77,8 +77,8 @@ int _tmain()
             else
             {
                 DWORD dwAction;
-                changes.Pop(dwAction, wstrFilename);
-                wprintf(L"%s %s\n", ExplainAction(dwAction), wstrFilename.c_str());
+                if (changes.Pop(dwAction, wstrFilename))
+                    wprintf(L"%s %s\n", ExplainAction(dwAction), wstrFilename.c_str());
             }
         }
         break;
