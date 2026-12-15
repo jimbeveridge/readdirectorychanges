@@ -4,7 +4,10 @@
 
 #include <windows.h>
 
+#include <cwchar>
 #include <string>
+#include <string.h>
+#include <vector>
 
 #include "DemoHelpers.h"
 
@@ -27,7 +30,7 @@ namespace
             ++readLineCalls;
             if (!readLineResult)
                 return false;
-            wcscpy_s(buf, count, L"line");
+            wcscpy_s(buf, count, line.c_str());
             return true;
         }
 
@@ -42,6 +45,7 @@ namespace
 
         bool peekResult = true;
         bool readLineResult = true;
+        std::wstring line = L"line";
         INPUT_RECORD record{};
         int readLineCalls = 0;
         int flushCalls = 0;
@@ -60,6 +64,35 @@ TEST(EscapeKeySetsTerminate)
     CHECK(!result);
     CHECK(bTerminate);
     CHECK_EQ(1, input.flushCalls);
+}
+
+TEST(TypedLineIsReturnedInBuffer)
+{
+    CFakeConsoleInput input;
+    input.SetKey('C');
+    input.line = L"C:\\foo";
+    bool bTerminate = false;
+    std::wstring buf;
+
+    bool result = TryGetKeyboardInput(input, bTerminate, buf);
+
+    CHECK(result);
+    CHECK(!bTerminate);
+    CHECK(buf == L"C:\\foo");
+}
+
+TEST(EmptyLineIsNotReturned)
+{
+    CFakeConsoleInput input;
+    input.SetKey('C');
+    input.line = L"";
+    bool bTerminate = false;
+    std::wstring buf;
+
+    bool result = TryGetKeyboardInput(input, bTerminate, buf);
+
+    CHECK(!result);
+    CHECK(!bTerminate);
 }
 
 TEST(ExplainActionNamesTheAddedAction)

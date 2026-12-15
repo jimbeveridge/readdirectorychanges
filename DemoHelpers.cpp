@@ -74,11 +74,14 @@ bool TryGetKeyboardInput(IConsoleInput& input, bool& bTerminate, std::wstring& b
             bTerminate = true;
         else if (rec.Event.KeyEvent.wVirtualKeyCode > VK_HELP)
         {
-            WCHAR buf[MAX_PATH];
-            if (!input.ReadLine(buf, _countof(buf)))	// End of file, usually Ctrl-Z
+            WCHAR line[MAX_PATH];
+            if (!input.ReadLine(line, _countof(line)))	// End of file, usually Ctrl-Z
                 bTerminate = true;
-            else
+            else if (line[0] != L'\0')
+            {
+                buf = line;
                 return true;
+            }
         }
     }
 
