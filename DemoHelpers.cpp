@@ -102,5 +102,10 @@ std::wstring GetEnv(wchar_t* var)
 
 std::vector<HANDLE> GetWaitHandles(HANDLE hStdIn, HANDLE hChanges)
 {
-    return { hChanges, hStdIn };
+    // Only a console handle can be flushed by CConsoleInput. A pipe or file handle
+    // stays signaled forever, which would make the main loop spin.
+    DWORD mode;
+    if (::GetConsoleMode(hStdIn, &mode))
+        return { hChanges, hStdIn };
+    return { hChanges };
 }

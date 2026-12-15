@@ -38,6 +38,8 @@
 // The application exits when you hit Esc.
 // You can add a directory to the monitoring list by typing the directory
 // name and hitting Enter. Notifications will pause while you type.
+// If stdin isn't a console (a pipe or a file), keyboard input is ignored and
+// the application exits only when you hit Ctrl+C.
 //
 
 int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
@@ -81,7 +83,7 @@ int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
         }
         break;
         case WAIT_OBJECT_0 + 1:
-            // hStdIn was signaled. This can happen due to mouse input, focus change,
+            // hStdIn was signaled (it's only in the wait list if it's a console). This can happen due to mouse input, focus change,
             // Shift keys, and more.  Delegate to TryGetKeyboardInput().
             // TryGetKeyboardInput sets bTerminate to true if the user hits Esc.
             if (TryGetKeyboardInput(consoleInput, bTerminate, buf))

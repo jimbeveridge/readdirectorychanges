@@ -18,6 +18,9 @@ The application exits when you hit Esc.
 You can add a directory to the monitoring list by typing the directory
 name and hitting Enter. Notifications will pause while you type.
 
+If stdin isn't a console (for example, a pipe or a file), keyboard input is
+ignored and the application exits only when you hit Ctrl+C.
+
 ## Code overview
 
 This sample includes four classes and a `main()` function to drive them.

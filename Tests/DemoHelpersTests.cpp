@@ -100,14 +100,37 @@ TEST(ExplainActionNamesTheAddedAction)
     CHECK(std::wstring(ExplainAction(FILE_ACTION_ADDED)) == L"Added");
 }
 
-TEST(GetWaitHandlesReturnsChangesHandleFirst)
+TEST(GetWaitHandlesOmitsStdInWhenNotAConsole)
 {
-    HANDLE hStdIn = reinterpret_cast<HANDLE>(1);
+    wchar_t dir[MAX_PATH];
+    wchar_t path[MAX_PATH];
+    REQUIRE(::GetTempPathW(MAX_PATH, dir) != 0);
+    REQUIRE(::GetTempFileNameW(dir, L"rdc", 0, path) != 0);
+    HANDLE hFile = ::CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    REQUIRE(hFile != INVALID_HANDLE_VALUE);
     HANDLE hChanges = reinterpret_cast<HANDLE>(2);
 
-    std::vector<HANDLE> handles = GetWaitHandles(hStdIn, hChanges);
+    std::vector<HANDLE> handles = GetWaitHandles(hFile, hChanges);
+    ::CloseHandle(hFile);
+
+    REQUIRE(handles.size() == 1);
+    CHECK(handles[0] == hChanges);
+}
+
+TEST(GetWaitHandlesReturnsChangesHandleFirst)
+{
+    // Needs a real console handle; the test runner may not have one (for example on CI).
+    HANDLE hConsole = ::CreateFileW(L"CONIN$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        nullptr, OPEN_EXISTING, 0, nullptr);
+    if (hConsole == INVALID_HANDLE_VALUE)
+        return;
+    HANDLE hChanges = reinterpret_cast<HANDLE>(2);
+
+    std::vector<HANDLE> handles = GetWaitHandles(hConsole, hChanges);
+    ::CloseHandle(hConsole);
 
     REQUIRE(handles.size() == 2);
     CHECK(handles[0] == hChanges);
-    CHECK(handles[1] == hStdIn);
+    CHECK(handles[1] == hConsole);
 }
