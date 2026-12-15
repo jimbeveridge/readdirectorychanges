@@ -128,6 +128,14 @@ public:
     /// Failures are not reported. If the directory can't be opened, or later
     /// can't be watched (for example, because it was deleted), it is silently
     /// dropped and no more notifications arrive for it.
+    /// </para><para>
+    /// dwBufferSize is how many bytes of changes the system can hold between
+    /// reads. Each change takes 12 bytes plus the file name in UTF-16, rounded
+    /// up to a multiple of 4, so the default of 16 KB holds a few hundred
+    /// changes. If a burst of changes doesn't fit, they are lost and
+    /// CheckOverflow() reports it. A larger buffer makes that less likely, but
+    /// each watched directory uses two buffers of this size, and the system
+    /// keeps its own copy. On a network share, buffers larger than 64 KB fail.
     /// </para>
     /// </remarks>
     void AddDirectory(LPCTSTR wszDirectory, bool bWatchSubtree, DWORD dwNotifyFilter, DWORD dwBufferSize = 16384);
