@@ -134,3 +134,21 @@ TEST(GetWaitHandlesReturnsChangesHandleFirst)
     CHECK(handles[0] == hChanges);
     CHECK(handles[1] == hConsole);
 }
+
+TEST(GetEnvReturnsValueWithoutTrailingNul)
+{
+    REQUIRE(_wputenv_s(L"RDC_TEST_GETENV", L"abc") == 0);
+    wchar_t name[] = L"RDC_TEST_GETENV";
+
+    std::wstring value = GetEnv(name);
+
+    CHECK_EQ(std::wstring(L"abc"), value);
+}
+
+TEST(GetEnvReturnsEmptyForUnsetVariable)
+{
+    REQUIRE(_wputenv_s(L"RDC_TEST_GETENV_UNSET", L"") == 0);
+    wchar_t name[] = L"RDC_TEST_GETENV_UNSET";
+
+    CHECK_EQ(std::wstring(), GetEnv(name));
+}

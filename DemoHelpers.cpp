@@ -95,7 +95,10 @@ std::wstring GetEnv(wchar_t* var)
     wchar_t* buffer{};
     size_t bufferSize{};
     errno_t ec = _wdupenv_s(&buffer, &bufferSize, var);
-    std::wstring result(buffer, bufferSize);
+    // bufferSize counts the terminator, so build the string from the C string instead.
+    std::wstring result;
+    if (ec == 0 && buffer != nullptr)
+        result = buffer;
     free(buffer);
     return result;
 }
