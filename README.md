@@ -1,12 +1,17 @@
 # ReadDirectoryChanges
 
+[![Build and test](https://github.com/jimbeveridge/readdirectorychanges/actions/workflows/build-and-test.yml/badge.svg?branch=master)](https://github.com/jimbeveridge/readdirectorychanges/actions/workflows/build-and-test.yml)
+[![License](https://img.shields.io/github/license/jimbeveridge/readdirectorychanges)](LICENSE)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-blue)
+
 Status:		Release candidate. This code has been tested, but not exhaustively.
 
 December 2026: fixed the problems reported in issue #8, including a hang at
 shutdown after a buffer overflow and a demo that ignored the typed directory
-name. Added x64 builds, automated tests for all four configurations, and a
-simpler notification queue that signals a manual-reset event instead of a
-semaphore.
+name. Added many unit tests, which cover the queue, overflow handling,
+shutdown and restart, and the demo helpers, and run in Debug and Release for
+both Win32 and x64. Also added x64 builds and a simpler notification queue
+that signals a manual-reset event instead of a semaphore.
 
 This sample code goes with my blog entry titled, [Understanding ReadDirectoryChangesW](
 http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html)
