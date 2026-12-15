@@ -7,7 +7,10 @@ http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html)
 
 Please create a new issue or pull request for issues with this code.
 
-This project is for Visual Studio 2022. All project options were left at the default.
+This project builds with Visual Studio 2022 or later (toolset v143) for Win32
+and x64. ATL and MFC are not needed. It builds with /W4, warnings as errors,
+and conformance mode (/permissive-). Debug builds also run MSVC Code Analysis
+and, if the "C++ Clang tools for Windows" component is installed, clang-tidy.
 
 ## Usage
 
@@ -24,6 +27,8 @@ ignored and the application exits only when you hit Ctrl+C.
 ## Code overview
 
 This sample includes four classes and a `main()` function to drive them.
+The helpers used by the demo, such as the directory prompt, are in
+DemoHelpers.cpp and DemoHelpers.h.
 
 CReadDirectoryChanges
 
@@ -51,6 +56,22 @@ CThreadSafeQueue
 Generic template class that provides a thread-safe, bounded queue that
 can be waited on using any of the Win32 WaitXxx functions.
 
+
+## Tests
+
+The solution also contains Tests\ReadDirectoryChangesTests.vcxproj, a test
+program with its own small harness and no external dependencies. Build the
+solution, then run
+`Tests\bin\<Platform>\<Configuration>\ReadDirectoryChangesTests.exe [filter]`.
+The optional filter limits the run to matching tests.
+
+To build and test all four configurations (Debug and Release, Win32 and x64),
+run `all.cmd [filter]` from a command prompt, or `./all.sh [filter]` from Git
+Bash. Both exit with a non-zero code if anything fails.
+
+The GitHub Actions workflow .github/workflows/build-and-test.yml builds and
+tests the same four configurations on every push and pull request, and can
+also be run manually. It runs its own msbuild steps rather than all.cmd.
 
 ## Implementation notes
 
