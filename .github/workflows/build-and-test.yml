@@ -1,0 +1,29 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+        platform: [Win32, x64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build
+        shell: pwsh
+        run: msbuild ReadDirectoryChanges.sln -p:Configuration=${{ matrix.configuration }} -p:Platform=${{ matrix.platform }} -m -nologo
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          & "Tests\bin\${{ matrix.platform }}\${{ matrix.configuration }}\ReadDirectoryChangesTests.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
