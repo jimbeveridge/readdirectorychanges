@@ -45,7 +45,7 @@ DemoHelpers.h.
 CReadDirectoryChanges
 
 This is the public interface.  It starts the worker thread and shuts it down,
-provides a waitable queue, and allows you to add directories.
+provides a waitable queue, and allows you to add and remove directories.
 
 CReadChangesServer
 
@@ -90,7 +90,11 @@ also be run manually. It runs its own msbuild steps rather than all.cmd.
 This is a Unicode project. I haven't tried to build it single-byte, but
 it should work fine.
 
-The only notably missing function is RemoveDirectory.  This is straightforward
-to implement.  Create the appropriate shim and member functions in
-CReadChangesServer. In the member function, search `m_pBlocks` for the directory,
-call `RequestTermination()` on that block, and delete the block from the `m_pBlocks` vector.
+RemoveDirectory stops watching a directory. Like AddDirectory, it queues an
+APC to the worker thread, which finds every request for that directory in
+`m_pBlocks`, calls `RequestTermination()` on it, and drops it from the vector.
+Each request deletes itself when its cancelled read completes, just as at
+shutdown. The directory is matched by the name passed to AddDirectory,
+ignoring case. Notifications that were already queued are kept, so a few may
+still arrive after the call returns. Since RemoveDirectory is also a Win32
+macro, the member is really named RemoveDirectoryW in a Unicode build.
