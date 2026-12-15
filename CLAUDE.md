@@ -29,7 +29,7 @@ Repeat with `-p:Platform=x64`. Output goes to `Debug/` and `Release/` for Win32,
 Tests/bin/<Win32|x64>/<Debug|Release>/ReadDirectoryChangesTests.exe [filter]
 ```
 
-Run all four configurations (Debug and Release, Win32 and x64): debug asserts only fire in Debug, and truncation bugs only show in x64. Bug fixes are test-first: add a failing test, watch it fail, then fix.
+Run all four configurations (Debug and Release, Win32 and x64): debug asserts only fire in Debug, and truncation bugs only show in x64. `./all.sh [filter]` (Git Bash) or `all.cmd [filter]` (cmd) builds and tests all four and exits non-zero on any failure. From Git Bash, run the .cmd as `cmd.exe //c ".\\all.cmd"`. Bug fixes are test-first: add a failing test, watch it fail, then fix.
 
 ## Architecture constraints
 
