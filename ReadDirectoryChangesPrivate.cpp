@@ -169,9 +169,19 @@ namespace ReadDirectoryChangesPrivate
         {
             // Convert to the long filename form. Unfortunately, this
             // does not work for deletions, so it's an imperfect fix.
-            wchar_t wbuf[MAX_PATH];
-            if (::GetLongPathNameW(path.c_str(), wbuf, _countof(wbuf)) > 0)
-                return wbuf;
+            // If the buffer is too small, the function returns the size it
+            // needs, including the terminating null, and the buffer is
+            // undefined. Retry with a buffer of that size.
+            std::vector<wchar_t> wbuf(MAX_PATH);
+            for (int attempt = 0; attempt < 2; ++attempt)
+            {
+                const DWORD rc = ::GetLongPathNameW(path.c_str(), wbuf.data(), static_cast<DWORD>(wbuf.size()));
+                if (rc == 0)
+                    break;
+                if (rc < wbuf.size())
+                    return std::wstring(wbuf.data(), rc);
+                wbuf.resize(rc);
+            }
         }
         return path;
     }

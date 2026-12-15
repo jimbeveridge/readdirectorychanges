@@ -92,6 +92,7 @@
     <ClCompile Include="TestUtil.cpp" />
     <ClCompile Include="ReadDirectoryChangesTests.cpp" />
     <ClCompile Include="ThreadSafeQueueTests.cpp" />
+    <ClCompile Include="ExpandShortFileNameTests.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
