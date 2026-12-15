@@ -24,7 +24,7 @@
 
 //	This sample code is for my blog entry titled, "Understanding ReadDirectoryChangesW"
 //	http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html
-//	See ReadMe.txt for overview information.
+//	See README.md for overview information.
 
 
 #pragma once
@@ -53,7 +53,7 @@ namespace ReadDirectoryChangesPrivate
 /// This sample code is based on my blog entry titled, "Understanding ReadDirectoryChangesW"
 ///	http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html
 /// </para><para>
-/// All functions in CReadDirectoryChangesServer run in
+/// All functions in CReadDirectoryChanges run in
 /// the context of the calling thread.
 /// </para>
 /// <example><code>
@@ -64,7 +64,7 @@ namespace ReadDirectoryChangesPrivate
 ///
 ///		while (!bTerminate)
 ///		{
-///			::MsgWaitForMultipleObjectsEx(
+///			const DWORD rc = ::MsgWaitForMultipleObjectsEx(
 ///				_countof(handles),
 ///				handles,
 ///				INFINITE,
@@ -80,8 +80,8 @@ namespace ReadDirectoryChangesPrivate
 ///				{
 ///					DWORD dwAction;
 ///					std::wstring wstrFilename;
-///					changes.Pop(dwAction, wstrFilename);
-///					wprintf(L"%s %s\n", ExplainAction(dwAction), wstrFilename);
+///					if (changes.Pop(dwAction, wstrFilename))
+///						wprintf(L"%s %s\n", ExplainAction(dwAction), wstrFilename.c_str());
 ///				}
 ///				break;
 ///			case WAIT_OBJECT_0 + _countof(handles):

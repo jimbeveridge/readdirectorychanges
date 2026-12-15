@@ -24,7 +24,7 @@
 
 //	This sample code is for my blog entry titled, "Understanding ReadDirectoryChangesW"
 //	http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html
-//	See ReadMe.txt for overview information.
+//	See README.md for overview information.
 
 #include "stdafx.h"
 #include "ReadDirectoryChanges.h"

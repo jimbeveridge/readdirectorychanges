@@ -24,7 +24,7 @@
 
 //	This sample code is for my blog entry titled, "Understanding ReadDirectoryChangesW"
 //	http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html
-//	See ReadMe.txt for overview information.
+//	See README.md for overview information.
 
 #pragma once
 
@@ -103,7 +103,7 @@ namespace ReadDirectoryChangesPrivate
         OVERLAPPED	m_Overlapped{};
 
         // Data buffer for the request.
-        // Since the memory is allocated by malloc, it will always
+        // Since the memory comes from std::vector's allocator, it will always
         // be aligned as required by ReadDirectoryChangesW().
         std::vector<BYTE> m_Buffer;
 
