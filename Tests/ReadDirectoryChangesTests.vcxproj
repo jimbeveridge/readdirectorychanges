@@ -46,8 +46,8 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <!-- Keep test outputs apart from the demo's. -->
-    <OutDir>$(SolutionDir)Tests\bin\$(Platform)\$(Configuration)\</OutDir>
-    <IntDir>$(SolutionDir)Tests\obj\$(Platform)\$(Configuration)\</IntDir>
+    <OutDir>$(MSBuildThisFileDirectory)bin\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)obj\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
