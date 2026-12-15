@@ -26,8 +26,8 @@
 //	http://qualapps.blogspot.com/2010/05/understanding-readdirectorychangesw.html
 //	See ReadMe.txt for overview information.
 
-#include <atlbase.h>
 #include <list>
+#include <mutex>
 
 template <typename C>
 class CThreadSafeQueue : protected std::list<C>
@@ -52,15 +52,15 @@ public:
 
     void push(const C& c)
     {
-        ATL::CComCritSecLock<ATL::CComAutoCriticalSection> lock(m_Crit, true);
-        push_back(c);
-        lock.Unlock();
+        std::unique_lock<std::mutex> lock(m_Crit);
+        this->push_back(c);
+        lock.unlock();
 
         if (!::ReleaseSemaphore(m_hSemaphore, 1, nullptr))
         {
             // If the semaphore is full, then take back the entry.
-            lock.Lock();
-            pop_back();
+            lock.lock();
+            this->pop_back();
             if (GetLastError() == ERROR_TOO_MANY_POSTS)
             {
                 m_bOverflow = true;
@@ -70,20 +70,20 @@ public:
 
     bool pop(C& c)
     {
-        ATL::CComCritSecLock<ATL::CComAutoCriticalSection> lock(m_Crit, true);
+        std::lock_guard<std::mutex> lock(m_Crit);
 
         // If the user calls pop() more than once after the
         // semaphore is signaled, then the semaphore count will
         // get out of sync.  We fix that when the queue empties.
-        if (empty())
+        if (this->empty())
         {
             while (::WaitForSingleObject(m_hSemaphore, 0) != WAIT_TIMEOUT)
                 1;
             return false;
         }
 
-        c = front();
-        pop_front();
+        c = this->front();
+        this->pop_front();
 
         return true;
     }
@@ -91,12 +91,12 @@ public:
     // If overflow, use this to clear the queue.
     void clear()
     {
-        ATL::CComCritSecLock<ATL::CComAutoCriticalSection> lock(m_Crit, true);
+        std::lock_guard<std::mutex> lock(m_Crit);
 
-        for (DWORD i = 0; i < size(); i++)
+        for (DWORD i = 0; i < this->size(); i++)
             WaitForSingleObject(m_hSemaphore, 0);
 
-        __super::clear();
+        std::list<C>::clear();
 
         m_bOverflow = false;
     }
@@ -111,7 +111,7 @@ public:
 protected:
     HANDLE m_hSemaphore;
 
-    ATL::CComAutoCriticalSection m_Crit;
+    std::mutex m_Crit;
 
     bool m_bOverflow;
 };

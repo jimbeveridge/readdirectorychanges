@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Sample code for the blog post "Understanding ReadDirectoryChangesW". Windows-only C++ (Win32 + ATL), Visual Studio project.
+Sample code for the blog post "Understanding ReadDirectoryChangesW". Windows-only C++ (Win32), Visual Studio project.
 
 ## Build
 
@@ -20,7 +20,6 @@ Repeat with `-p:Platform=x64`. Output goes to `Debug/` and `Release/` for Win32,
 
 - Every `.cpp` must `#include "stdafx.h"` first (precompiled header, `/Yu`). `stdafx.cpp` is the `/Yc` file.
 - New source files must be added to both `ReadDirectoryChanges.vcxproj` and `.vcxproj.filters`.
-- `_ATL_NO_AUTOMATIC_NAMESPACE` is defined, so qualify ATL types with `ATL::`.
 
 ## Tests
 

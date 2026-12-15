@@ -14,8 +14,7 @@
 #endif
 
 #include <windows.h>
+#include <tchar.h>
+#include <shlwapi.h>
 
-#define _ATL_NO_AUTOMATIC_NAMESPACE
-
-// Needed by ThreadSafeQueue.h
-#include <atlbase.h>
+#pragma comment(lib, "shlwapi.lib")
