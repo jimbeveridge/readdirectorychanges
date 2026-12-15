@@ -29,11 +29,7 @@
 
 #include "stdafx.h"
 #include "ReadDirectoryChanges.h"
-
-
-LPCWSTR ExplainAction(DWORD dwAction);
-bool TryGetKeyboardInput(HANDLE hStdIn, bool& bTerminate, std::wstring& buf);
-std::wstring GetEnv(wchar_t* var);
+#include "DemoHelpers.h"
 
 
 //
@@ -57,24 +53,18 @@ int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
     changes.AddDirectory(_T("C:\\"), false, dwNotificationFlags);
 
     const HANDLE hStdIn = ::GetStdHandle(STD_INPUT_HANDLE);
-    const HANDLE handles[] = { hStdIn, changes.GetWaitHandle() };
+    const std::vector<HANDLE> handles = GetWaitHandles(hStdIn, changes.GetWaitHandle());
+    CConsoleInput consoleInput(hStdIn);
 
     std::wstring buf;
     bool bTerminate = false;
 
     while (!bTerminate)
     {
-        DWORD rc = ::WaitForMultipleObjectsEx(_countof(handles), handles, false, INFINITE, true);
+        DWORD rc = ::WaitForMultipleObjectsEx(static_cast<DWORD>(handles.size()), handles.data(), false, INFINITE, true);
         switch (rc)
         {
         case WAIT_OBJECT_0 + 0:
-            // hStdIn was signaled. This can happen due to mouse input, focus change,
-            // Shift keys, and more.  Delegate to TryGetKeyboardInput().
-            // TryGetKeyboardInput sets bTerminate to true if the user hits Esc.
-            if (TryGetKeyboardInput(hStdIn, bTerminate, buf))
-                changes.AddDirectory(buf.c_str(), false, dwNotificationFlags);
-            break;
-        case WAIT_OBJECT_0 + 1:
             // We've received a notification in the queue.
         {
             std::wstring wstrFilename;
@@ -90,6 +80,13 @@ int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
             }
         }
         break;
+        case WAIT_OBJECT_0 + 1:
+            // hStdIn was signaled. This can happen due to mouse input, focus change,
+            // Shift keys, and more.  Delegate to TryGetKeyboardInput().
+            // TryGetKeyboardInput sets bTerminate to true if the user hits Esc.
+            if (TryGetKeyboardInput(consoleInput, bTerminate, buf))
+                changes.AddDirectory(buf.c_str(), false, dwNotificationFlags);
+            break;
         case WAIT_IO_COMPLETION:
             // Nothing to do.
             break;
@@ -99,60 +96,4 @@ int _tmain(int argc, TCHAR* argv[], TCHAR* envp[])
     // The destructor for `changes` will call Terminate() automatically.
 
     return EXIT_SUCCESS;
-}
-
-LPCWSTR ExplainAction(DWORD dwAction)
-{
-    switch (dwAction)
-    {
-    case FILE_ACTION_ADDED:
-        return L"Added";
-    case FILE_ACTION_REMOVED:
-        return L"Deleted";
-    case FILE_ACTION_MODIFIED:
-        return L"Modified";
-    case FILE_ACTION_RENAMED_OLD_NAME:
-        return L"Renamed From";
-    case FILE_ACTION_RENAMED_NEW_NAME:
-        return L"Renamed To";
-    default:
-        return L"BAD DATA";
-    }
-}
-
-bool TryGetKeyboardInput(HANDLE hStdIn, bool& bTerminate, std::wstring& buf)
-{
-    DWORD dwNumberOfEventsRead = 0;
-    INPUT_RECORD rec{};
-
-    if (!::PeekConsoleInput(hStdIn, &rec, 1, &dwNumberOfEventsRead))
-        return false;
-
-    if (rec.EventType == KEY_EVENT)
-    {
-        if (rec.Event.KeyEvent.wVirtualKeyCode == VK_ESCAPE)
-            bTerminate = true;
-        else if (rec.Event.KeyEvent.wVirtualKeyCode > VK_HELP)
-        {
-            WCHAR buf[MAX_PATH];
-            if (!_getws_s(buf, _countof(buf)))	// End of file, usually Ctrl-Z
-                bTerminate = true;
-            else
-                return true;
-        }
-    }
-
-    ::FlushConsoleInputBuffer(hStdIn);
-
-    return false;
-}
-
-std::wstring GetEnv(wchar_t* var)
-{
-    wchar_t* buffer{};
-    size_t bufferSize{};
-    errno_t ec = _wdupenv_s(&buffer, &bufferSize, var);
-    std::wstring result(buffer, bufferSize);
-    free(buffer);
-    return result;
 }

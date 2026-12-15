@@ -87,12 +87,14 @@
     <!-- The library code under test, compiled directly into the test executable. -->
     <ClCompile Include="..\ReadDirectoryChanges.cpp" />
     <ClCompile Include="..\ReadDirectoryChangesPrivate.cpp" />
+    <ClCompile Include="..\DemoHelpers.cpp" />
     <!-- Tests -->
     <ClCompile Include="TestHarness.cpp" />
     <ClCompile Include="TestUtil.cpp" />
     <ClCompile Include="ReadDirectoryChangesTests.cpp" />
     <ClCompile Include="ThreadSafeQueueTests.cpp" />
     <ClCompile Include="ExpandShortFileNameTests.cpp" />
+    <ClCompile Include="DemoHelpersTests.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
